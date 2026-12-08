@@ -12,6 +12,10 @@ const seatTemplate = document.getElementById("seat-card-template");
 
 // Danh sách bàn và phòng đọc từ JSON
 let seats = [];
+// Live Server (5500) dùng API ở 3000 nếu backend đang chạy.
+const API_BASE = (['localhost', '127.0.0.1'].includes(location.hostname) && location.port !== '3000')
+  ? 'http://127.0.0.1:3000' : '';
+let apiAvailable = false;
 
 // Tầng hiện tại
 let currentFloor = 1;
@@ -32,21 +36,41 @@ const statusLabels = {
 
 async function loadSeats() {
   try {
-    const response = await fetch("data/seats.json");
-
-    if (!response.ok) {
-      throw new Error("Không thể tải seats.json");
-    }
-
+    const response = await fetch(`${API_BASE}/api/tables`, {signal: AbortSignal.timeout(2500)});
+    if (!response.ok) throw new Error('API chưa sẵn sàng');
     seats = await response.json();
+    apiAvailable = true;
+    await loadPackageOptions();
+  } catch (_) {
+    // Giữ nguyên chế độ xem trước bằng JSON nếu backend chưa chạy.
+    apiAvailable = false;
+    try {
+      const response = await fetch('data/seats.json');
+      if (!response.ok) throw new Error('Không đọc được dữ liệu mẫu.');
+      seats = await response.json();
+    } catch (error) {
+      console.error('Không tải được danh sách bàn:', error);
+      seatMap.textContent = 'Không thể tải dữ liệu bàn. Hãy kiểm tra Live Server hoặc chạy backend.';
+      return;
+    }
+  }
+  renderFloor(currentFloor);
+}
 
-    // Hiển thị tầng 1 khi mở trang
-    renderFloor(1);
-  } catch (error) {
-    console.error("Lỗi tải dữ liệu:", error);
-
-    seatMap.textContent =
-      "Không thể tải dữ liệu bàn. Hãy kiểm tra seats.json và Live Server.";
+async function loadPackageOptions() {
+  const response = await fetch(`${API_BASE}/api/packages`);
+  if (!response.ok) throw new Error('Không đọc được bảng giá.');
+  const packages = await response.json();
+  if (!packages.length) return;
+  packageSelect.innerHTML = '<option value="">-- Chọn gói giờ học --</option>';
+  for (const pkg of packages) {
+    const option = document.createElement('option');
+    option.value = String(pkg.price);
+    option.dataset.id = pkg._id;
+    option.dataset.type = pkg.targetGroup;
+    option.dataset.extraDrinkFee = pkg.extraDrinkFee || 0;
+    option.textContent = `${pkg.name} - ${formatMoney(pkg.price)}đ`;
+    packageSelect.appendChild(option);
   }
 }
 
@@ -285,6 +309,7 @@ function filterPackagesByType(seatType) {
   const drinkIncluded = Boolean(seatType) && seatType !== "individual";
 
   drinkSelect.disabled = drinkIncluded;
+  drinkSelect.selectedIndex = 0;
   drinkNote.style.display = drinkIncluded ? "block" : "none";
   drinkNote.textContent =
     seatType === "meetingRoom"
@@ -327,33 +352,49 @@ document.addEventListener("keydown", (event) => {
 // Tính tổng tiền = giá gói giờ + tiền nước
 function calculateTotal() {
   const packagePrice = Number(packageSelect.value) || 0;
-  const drinkPrice = Number(drinkSelect.value) || 0;
-
+  const option = packageSelect.selectedOptions[0];
+  // Phụ thu lấy theo gói giá từ MongoDB; chế độ demo dùng mức 10.000đ.
+  const fee = option?.dataset?.extraDrinkFee !== undefined
+    ? Number(option.dataset.extraDrinkFee) : 10000;
+  const addOnOption = drinkSelect.querySelector('option[value="10000"], option[data-add-on]');
+  if (addOnOption) {
+    addOnOption.value = String(fee);
+    addOnOption.dataset.addOn = 'true';
+    addOnOption.textContent = `Nước pha sẵn - cộng thêm ${formatMoney(fee)}đ`;
+  }
+  const drinkPrice = drinkSelect.disabled ? 0 : (drinkSelect.selectedIndex === 1 ? fee : 0);
   totalPriceEl.textContent = formatMoney(packagePrice + drinkPrice);
 }
 
-// Xử lý khi gửi form đặt bàn
-function handleBookingSubmit(event) {
-  // Chặn reload trang
+// Đặt bàn thật khi API/MongoDB hoạt động. Khi mở bằng Live Server riêng thì
+// vẫn có chế độ xem trước, nhưng không coi đó là đơn lưu trong database.
+async function handleBookingSubmit(event) {
   event.preventDefault();
-
+  const option = packageSelect.selectedOptions[0];
   const bookingData = {
     tableId: selectedTableIdInput.value,
-    customerName: document.getElementById("customerName").value.trim(),
-    customerPhone: document.getElementById("customerPhone").value.trim(),
-    expectedTime: document.getElementById("expectedTime").value,
-    packagePrice: Number(packageSelect.value),
-    drinkAddonPrice: Number(drinkSelect.value),
+    customerName: document.getElementById('customerName').value.trim(),
+    customerPhone: document.getElementById('customerPhone').value.trim(),
+    expectedTime: document.getElementById('expectedTime').value,
+    packageId: option?.dataset.id,
+    drinkAddonPrice: drinkSelect.disabled ? 0 : Number(drinkSelect.value),
   };
-
-  console.log("Dữ liệu đặt bàn:", bookingData);
-
-  // Đổi ô bàn sang màu Cam ngay lập tức
-  markSeatAsWaiting(bookingData.tableId, bookingData.customerName);
-
-  alert("Đặt bàn thành công!");
-
-  closeModal();
+  if (apiAvailable) {
+    try {
+      const response = await fetch(`${API_BASE}/api/bookings`, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(bookingData)
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Không thể giữ bàn.');
+      alert(`Đặt bàn thành công! Mã đơn: ${result.bookingCode}`);
+      closeModal();
+      await loadSeats();
+    } catch(err) { alert(`Đặt bàn không thành công: ${err.message}`); }
+  } else {
+    markSeatAsWaiting(bookingData.tableId, bookingData.customerName);
+    closeModal();
+    alert('Chế độ xem trước: màu bàn đã đổi tạm thời trên trình duyệt, nhưng chưa lưu MongoDB. Hãy chạy backend để đặt bàn thật.');
+  }
 }
 
 seatMap.addEventListener("click", (event) => {

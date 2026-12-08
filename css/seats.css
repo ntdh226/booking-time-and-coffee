@@ -141,7 +141,7 @@ body {
 }
 
 .legend-color.available {
-  background-color: #3989d6;
+  background-color: #43ad50;
 }
 
 .legend-color.waiting {
@@ -295,8 +295,8 @@ body {
 /* Bàn đang trống */
 
 .seat-card.available {
-  background-color: #e3f1ff;
-  border-color: #3989d6;
+  background-color: #e5f5e7;
+  border-color: #43ad50;
 }
 
 /* Bàn đang chờ check-in */
@@ -552,6 +552,14 @@ body {
   box-shadow: 0 0 0 3px rgba(20, 118, 184, 0.15);
 }
 
+.form-hint {
+  display: block;
+  margin-top: 6px;
+  color: #666;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .form-group input[type="text"]:invalid:not(:placeholder-shown),
 .form-group input[type="tel"]:invalid:not(:placeholder-shown) {
   border-color: #e05252;
@@ -672,3 +680,9 @@ body {
   font-weight: normal;
   color: #8a5300;
 }
+
+/* Liên kết Admin gọn, cùng phong cách thanh header hiện tại */
+.header-tools {display:flex;align-items:center;gap:20px;}
+.header-tools .admin-shortcut {color:white;border:1px solid #ffffff80;text-decoration:none;padding:8px 12px;border-radius:6px;font-size:13px;}
+.header-tools .admin-shortcut:hover {background:#ffffff24;}
+@media(max-width:600px){.header-tools{gap:6px}.header-tools .admin-shortcut{font-size:12px;padding:7px 9px}}

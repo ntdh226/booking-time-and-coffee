@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản trị quán - Cafe Booking</title>
+    <link rel="stylesheet" href="css/admin.css" />
+    <script defer src="js/admin.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-brand">
+        CAFE BOOKING <span class="brand-tag">ADMIN</span>
+      </div>
+      <div class="header-right">
+        <span>Hệ thống quản lý chỗ ngồi</span
+        ><a href="index.html">Xem trang khách</a>
+        ><button type="button" class="btn lock-button" id="adminLogout">
+          Khóa màn hình / Đăng xuất
+        </button>
+      </div>
+    </header>
+    <div class="app-layout">
+      <aside class="side-nav">
+        <h2>QUẢN TRỊ</h2>
+        <nav aria-label="Menu quản trị">
+          <button type="button" class="nav-item active" data-section="overview">
+            <span class="nav-symbol">▦</span> Tổng quan
+          </button>
+          <button type="button" class="nav-item" data-section="tables">
+            <span class="nav-symbol">▤</span> Quản lý bàn / phòng
+          </button>
+          <button type="button" class="nav-item" data-section="packages">
+            <span class="nav-symbol">₫</span> Gói dịch vụ & giá
+          </button>
+          <button type="button" class="nav-item" data-section="bookings">
+            <span class="nav-symbol">▣</span> Danh sách đặt bàn
+          </button>
+        </nav>
+        <div class="nav-divider"></div>
+        <p class="nav-caption">MÀN HÌNH KHÁC</p>
+        <a class="nav-item nav-link" href="index.html"
+          ><span class="nav-symbol">↗</span> Sơ đồ bàn của khách</a
+        >
+        <a class="nav-item nav-link" href="staff.html"
+          ><span class="nav-symbol">↗</span> Trang nhân viên</a
+        >
+      </aside>
+      <main class="main-area">
+        <div id="api-notice" class="notice" role="status" hidden></div>
+
+        <section class="panel-section" id="section-overview">
+          <div class="page-title">
+            <div>
+              <h1>Tổng quan hệ thống</h1>
+              <p>Theo dõi số lượng và trạng thái bàn theo hai tầng.</p>
+            </div>
+            <button type="button" class="btn secondary" data-refresh>
+              Làm mới dữ liệu
+            </button>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-label">Tổng bàn / phòng</div>
+              <div class="stat-number" id="stat-total">—</div>
+              <div class="stat-hint">Tầng 1 và tầng 2</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Bàn đang trống</div>
+              <div class="stat-number green-text" id="stat-free">—</div>
+              <div class="stat-hint">
+                <span class="status-dot available"></span> Có thể đặt ngay
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Chờ check-in</div>
+              <div class="stat-number orange-text" id="stat-waiting">—</div>
+              <div class="stat-hint">
+                <span class="status-dot waiting"></span> Đơn đang chờ
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Đang sử dụng</div>
+              <div class="stat-number red-text" id="stat-occupied">—</div>
+              <div class="stat-hint">
+                <span class="status-dot occupied"></span> Khách đang ngồi
+              </div>
+            </div>
+          </div>
+          <div class="section-head inline-head">
+            <div>
+              <h2>Sơ đồ bàn</h2>
+              <p>Chọn tầng và nhấn vào bàn để xem thông tin.</p>
+            </div>
+            <div class="floor-tabs">
+              <button class="floor-tab active" data-floor="1">Tầng 1</button
+              ><button class="floor-tab" data-floor="2">Tầng 2</button>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i class="status-dot available"></i>Bàn trống</span
+            ><span><i class="status-dot waiting"></i>Chờ check-in</span
+            ><span><i class="status-dot occupied"></i>Đang sử dụng</span>
+          </div>
+          <div class="overview-grid">
+            <div class="card seat-map-card">
+              <div
+                id="admin-seat-map"
+                class="admin-seat-map"
+                aria-label="Sơ đồ bàn"
+              ></div>
+            </div>
+            <div class="card seat-info-card" id="admin-seat-info">
+              <div class="detail-placeholder">
+                <h3>Thông tin bàn</h3>
+                <p>Chọn một bàn để xem thông tin.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section" id="section-tables" hidden>
+          <div class="page-title">
+            <div>
+              <h1>Quản lý bàn / phòng</h1>
+              <p>Thêm, sửa, xóa bàn và phòng học ở hai tầng.</p>
+            </div>
+            <button class="btn primary" type="button" id="add-table">
+              + Thêm bàn / phòng
+            </button>
+          </div>
+          <div class="card list-card">
+            <div class="list-toolbar">
+              <h2>
+                Danh sách bàn / phòng
+                <span class="count-pill" id="table-count">0</span>
+              </h2>
+              <select id="table-floor-filter" aria-label="Lọc tầng">
+                <option value="all">Tất cả tầng</option>
+                <option value="1">Tầng 1</option>
+                <option value="2">Tầng 2</option>
+              </select>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã bàn</th>
+                    <th>Tên bàn / phòng</th>
+                    <th>Tầng</th>
+                    <th>Loại</th>
+                    <th>Sức chứa</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="tables-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section" id="section-packages" hidden>
+          <div class="page-title">
+            <div>
+              <h1>Gói dịch vụ & bảng giá</h1>
+              <p>Điều chỉnh các gói giờ học, giá tiền và quyền lợi.</p>
+            </div>
+            <button class="btn primary" type="button" id="add-package">
+              + Thêm gói
+            </button>
+          </div>
+          <div class="card list-card">
+            <div class="list-toolbar">
+              <h2>
+                Danh sách gói dịch vụ
+                <span class="count-pill" id="package-count">0</span>
+              </h2>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tên gói</th>
+                    <th>Áp dụng cho</th>
+                    <th>Thời lượng</th>
+                    <th>Giá</th>
+                    <th>Quyền lợi nước</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="packages-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section" id="section-bookings" hidden>
+          <div class="page-title">
+            <div>
+              <h1>Danh sách đặt bàn</h1>
+              <p>Theo dõi đơn và xử lý check-in, trả bàn hoặc hủy đơn chờ.</p>
+            </div>
+            <button type="button" class="btn secondary" data-refresh>
+              Làm mới dữ liệu
+            </button>
+          </div>
+          <div class="card list-card">
+            <div class="list-toolbar">
+              <h2>
+                Đơn đặt bàn <span class="count-pill" id="booking-count">0</span>
+              </h2>
+              <div class="filter-group">
+                <input
+                  id="booking-search"
+                  placeholder="Tìm tên hoặc số điện thoại"
+                  aria-label="Tìm khách hàng"
+                /><select
+                  id="booking-status-filter"
+                  aria-label="Lọc trạng thái"
+                >
+                  <option value="all">Tất cả trạng thái</option>
+                  <option value="waiting">Chờ check-in</option>
+                  <option value="checked_in">Đang sử dụng</option>
+                  <option value="completed">Đã hoàn thành</option>
+                  <option value="cancelled">Đã hủy</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã đơn</th>
+                    <th>Bàn</th>
+                    <th>Khách hàng</th>
+                    <th>SĐT</th>
+                    <th>Giờ đến</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="bookings-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="editor-dialog" aria-labelledby="editor-title">
+      <form id="editor-form">
+        <div class="dialog-title">
+          <h2 id="editor-title">Thêm bàn</h2>
+          <button
+            class="icon-close"
+            type="button"
+            id="close-dialog"
+            aria-label="Đóng"
+          >
+            ×
+          </button>
+        </div>
+        <div id="editor-fields" class="form-fields"></div>
+        <div class="dialog-actions">
+          <button class="btn secondary" type="button" id="cancel-dialog">
+            Hủy</button
+          ><button class="btn primary" type="submit" id="save-dialog">
+            Lưu thay đổi
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div
+      id="adminLockOverlay"
+      class="admin-lock-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="admin-lock-title"
+    >
+      <form id="adminLoginForm" class="admin-lock-card">
+        <h1 id="admin-lock-title">Đăng nhập quản trị</h1>
+        <p>Nhập mã PIN để tiếp tục vào hệ thống quản lý.</p>
+        <label for="adminPin">Mã PIN quản trị</label>
+        <input
+          id="adminPin"
+          name="pin"
+          type="password"
+          inputmode="numeric"
+          autocomplete="current-password"
+          required
+          autofocus
+        />
+        <div id="adminLoginError" class="admin-lock-error" role="alert"></div>
+        <button type="submit" class="btn primary">Đăng nhập quản trị</button>
+      </form>
+    </div>
+  </body>
+</html>

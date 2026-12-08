@@ -18,7 +18,7 @@
       <div class="navbar-user">
         <span class="user-avatar">TN</span>
         <div class="user-info">
-          <strong>Nhân viên Thu ngân</strong>
+          <strong>Nhân viên Trực Ca</strong>
           <small>Đang trực</small>
         </div>
       </div>
@@ -73,7 +73,7 @@
       <section class="table-card">
         <div class="table-card-header">
           <h3>Danh sách đơn đặt bàn</h3>
-          <span class="table-count">3 đơn</span>
+          <span class="table-count" id="staff-count">0 đơn</span>
         </div>
 
         <div class="table-container">
@@ -90,53 +90,10 @@
               </tr>
             </thead>
 
-            <tbody>
-              <!-- Dòng 1: khách chưa đến -->
+            <tbody id="staff-bookings-body">
               <tr>
-                <td>1</td>
-                <td><strong>B01</strong> - Bàn 01</td>
-                <td>Nguyễn Văn A</td>
-                <td>0901234567</td>
-                <td>09:30</td>
-                <td>
-                  <span class="status-badge status-waiting">Đang chờ</span>
-                </td>
-                <td class="col-action">
-                  <button type="button" class="btn-action btn-checkin">
-                    Nhận bàn
-                  </button>
-                </td>
-              </tr>
-
-              <!-- Dòng 2: khách đang ngồi -->
-              <tr>
-                <td>2</td>
-                <td><strong>B05</strong> - Bàn 05</td>
-                <td>Trần Thị B</td>
-                <td>0987654321</td>
-                <td>08:00</td>
-                <td>
-                  <span class="status-badge status-occupied">Đang sử dụng</span>
-                </td>
-                <td class="col-action">
-                  <button type="button" class="btn-action btn-checkout">
-                    Trả bàn
-                  </button>
-                </td>
-              </tr>
-
-              <!-- Dòng 3: khách đã về -->
-              <tr>
-                <td>3</td>
-                <td><strong>B10</strong> - Bàn 10</td>
-                <td>Lê Minh C</td>
-                <td>0912345678</td>
-                <td>07:15</td>
-                <td>
-                  <span class="status-badge status-done">Đã hoàn thành</span>
-                </td>
-                <td class="col-action">
-                  <span class="no-action">—</span>
+                <td colspan="7" style="text-align: center; padding: 30px">
+                  Đang tải dữ liệu đơn đặt bàn...
                 </td>
               </tr>
             </tbody>
@@ -144,5 +101,6 @@
         </div>
       </section>
     </main>
+    <script src="js/staff.js"></script>
   </body>
 </html>
